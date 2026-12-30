@@ -18,8 +18,12 @@
     canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
 
     .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
-    .btn-cam { padding: 10px 16px; background: #198754; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
-    .btn-cam:disabled { background: #6c757d; cursor: not-allowed; }
+    .btn-cam { padding: 10px 14px; background: #198754; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .btn-cam.inactive { opacity: 0.55; }
+    .btn-cam.mod-keluar { background: #0dcaf0; color: #000; }
+    .btn-cam.btn-start { background: #0d6efd; color: #fff; }
+    .btn-cam:disabled { background: #6c757d; color: #fff; opacity: 1; cursor: not-allowed; }
+
     .geo-pill { display: inline-block; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; background: #e9ecef; color: #333; margin-bottom: 8px; }
     .geo-ok { background: #d1e7dd; color: #0f5132; }
     .geo-err { background: #f8d7da; color: #842029; }
@@ -48,7 +52,7 @@
     .modal-content { background: white; margin: 3% auto; padding: 20px; border-radius: 12px; max-width: 850px; position: relative; }
     .close-btn { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; font-weight: bold; color: #aaa; }
 
-    .nav-tabs { display: flex; gap: 10px; border-bottom: 2px solid #ddd; margin-bottom: 15px; }
+    .nav-tabs { display: flex; gap: 10px; border-bottom: 2px solid #ddd; margin-bottom: 15px; flex-wrap: wrap; }
     .tab-btn { padding: 8px 16px; border: none; background: none; font-weight: bold; cursor: pointer; color: #555; }
     .tab-btn.active { color: #0d6efd; border-bottom: 3px solid #0d6efd; }
 
@@ -58,6 +62,7 @@
     th { background: #f8f9fa; }
 
     .btn-print { background: #198754; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .btn-lock { background: #6c757d; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; float: right; }
 
     @media print {
       body * { visibility: hidden; }
@@ -69,33 +74,38 @@
 <body>
 
 <div id="boxBelumMasuk" class="alert-box card" style="display: none; margin-bottom: 15px;">
-  <h3 style="color: #842029;">⚠️ Senarai Guru Belum Daftar Masuk Hari Ini:</h3>
+  <h3 style="color: #842029;">⚠️ Senarai Staf Belum Daftar Masuk Hari Ini:</h3>
   <div id="listBelumMasuk" class="badge-list"></div>
 </div>
 
 <div class="main-layout">
   <div class="left-panel">
-    <h2>SISTEM KEHADIRAN GURU</h2>
+    <h2>SISTEM KEHADIRAN GURU & AKP</h2>
     <p style="margin-top: -10px; color: #666; font-size: 13px;">Radius 50m (5°21'02.4"N, 103°07'55.3"E) • Imbasan Wajah</p>
 
     <div id="geoPill" class="geo-pill">📍 Menyemak GPS...</div>
+
+    <div class="controls" style="margin-bottom: 6px;">
+      <button id="btnModMasuk" class="btn-cam" onclick="setMod('MASUK')">🟢 Daftar Masuk</button>
+      <button id="btnModKeluar" class="btn-cam mod-keluar inactive" onclick="setMod('KELUAR')">🔵 Daftar Keluar</button>
+    </div>
 
     <div class="video-wrapper" id="videoWrapper">
       <video id="video" autoplay playsinline muted></video>
     </div>
 
     <div class="controls">
-      <button id="btnMula" class="btn-cam" onclick="mulaKameraDanAI()">📷 Aktifkan Kamera & AI</button>
+      <button id="btnMula" class="btn-cam btn-start" onclick="mulaKameraDanAI()">📷 Aktifkan Kamera & AI</button>
     </div>
 
-    <div id="statusBox" class="status-box">Tekan "Aktifkan Kamera & AI" untuk bermula.</div>
+    <div id="statusBox" class="status-box">Mod aktif: <b>DAFTAR MASUK</b>. Tekan "Aktifkan Kamera & AI" untuk bermula.</div>
   </div>
 
   <div class="right-panel">
     <div class="card">
       <h3>📊 Ringkasan Kehadiran Hari Ini</h3>
       <div class="stat-row">
-        <span>Jumlah Guru:</span>
+        <span>Jumlah Staf:</span>
         <span id="statTotal" class="stat-val">0</span>
       </div>
       <div class="stat-row">
@@ -103,23 +113,24 @@
         <span id="statHadir" class="stat-val" style="color: #198754;">0</span>
       </div>
       <div class="stat-row">
-        <span>Telah Daftar Pulang:</span>
+        <span>Telah Daftar Keluar:</span>
         <span id="statPulang" class="stat-val" style="color: #0dcaf0;">0</span>
       </div>
-      <button class="btn-analisis" onclick="bukaModalAnalisis()">📊 Laporan & Analisis</button>
+      <button class="btn-analisis" onclick="bukaModalAnalisis()">🔒 Laporan & Analisis (Admin)</button>
     </div>
   </div>
 </div>
 
 <div id="boxTidakPulang" class="alert-box card" style="display: none;">
-  <h3 style="color: #664d03;">⚠️ Rekod Semalam: Guru Tidak Daftar Pulang:</h3>
+  <h3 style="color: #664d03;">⚠️ Rekod Semalam: Staf Tidak Daftar Keluar:</h3>
   <div id="listTidakPulang" class="badge-list"></div>
 </div>
 
-<!-- MODAL POPUP ANALISIS -->
+<!-- MODAL POPUP ANALISIS (TERKUNCI PIN ADMIN) -->
 <div id="analisisModal" class="modal">
   <div class="modal-content">
     <span class="close-btn" onclick="tutupModalAnalisis()">&times;</span>
+    <button class="btn-lock" onclick="kunciSemulaAdmin()">🔓 Kunci PIN</button>
     <div class="nav-tabs">
       <button class="tab-btn active" onclick="tukarTab('harian')">Analisis Harian</button>
       <button class="tab-btn" onclick="tukarTab('bulanan')">Analisis Bulanan</button>
@@ -130,18 +141,18 @@
       <label>Pilih Tarikh: </label>
       <input type="date" id="inputTarikhHarian" onchange="loadAnalisisHarian()">
 
-      <h4 style="color: #842029; margin-bottom: 5px;">🔴 Guru Hadir Lewat (Selepas 7:45 AM)</h4>
+      <h4 style="color: #842029; margin-bottom: 5px;">🔴 Staf Hadir Lewat (Mengikut Jadual Masuk)</h4>
       <table>
         <thead>
-          <tr><th>Nama Guru</th><th>Masa Masuk</th><th>Lewat (Minit)</th><th>Masa Pulang</th></tr>
+          <tr><th>Nama</th><th>Masa Masuk</th><th>Lewat (Minit)</th><th>Masa Keluar</th></tr>
         </thead>
         <tbody id="tblLewat"><tr><td colspan="4">Pilih tarikh untuk paparan...</td></tr></tbody>
       </table>
 
-      <h4 style="color: #0f5132; margin-bottom: 5px; margin-top: 20px;">🟢 Guru Hadir Tepat Waktu</h4>
+      <h4 style="color: #0f5132; margin-bottom: 5px; margin-top: 20px;">🟢 Staf Hadir Tepat Waktu</h4>
       <table>
         <thead>
-          <tr><th>Nama Guru</th><th>Masa Masuk</th><th>Masa Pulang</th></tr>
+          <tr><th>Nama</th><th>Masa Masuk</th><th>Masa Keluar</th></tr>
         </thead>
         <tbody id="tblTepat"><tr><td colspan="3">Pilih tarikh untuk paparan...</td></tr></tbody>
       </table>
@@ -156,7 +167,7 @@
       <h4 style="margin-bottom: 5px;">📊 Ringkasan Kehadiran & Kelewatan Bulanan</h4>
       <table>
         <thead>
-          <tr><th>Nama Guru</th><th>Jumlah Hadir</th><th>Kekerapan Lewat</th></tr>
+          <tr><th>Nama</th><th>Jumlah Hadir</th><th>Kekerapan Lewat</th></tr>
         </thead>
         <tbody id="tblBulanan"><tr><td colspan="3">Pilih bulan untuk paparan...</td></tr></tbody>
       </table>
@@ -165,12 +176,12 @@
     </div>
 
     <div id="tabSurat" style="display: none;">
-      <h4 style="margin-bottom: 5px;">✉️ Senarai Guru Lewat & Cetak Surat Tunjuk Sebab</h4>
+      <h4 style="margin-bottom: 5px;">✉️ Senarai Staf Lewat & Cetak Surat Tunjuk Sebab</h4>
       <table>
         <thead>
-          <tr><th>Nama Guru</th><th>Kekerapan Lewat (Bulan Ini)</th><th>Tindakan</th></tr>
+          <tr><th>Nama</th><th>Kekerapan Lewat (Bulan Ini)</th><th>Tindakan</th></tr>
         </thead>
-        <tbody id="tblSuratGuru"><tr><td colspan="3">Sila muat turun analisis bulanan dahulu...</td></tr></tbody>
+        <tbody id="tblSuratGuru"><tr><td colspan="3">Sila buka tab Analisis Bulanan dahulu...</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -180,7 +191,7 @@
 <div id="suratCetakArea" style="display: none; padding: 30px;">
   <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px;">
     <h3 style="margin: 0;">SEKOLAH KEBANGSAAN SETAKIR</h3>
-    <p style="margin: 2px 0;">SURAT PERINGATAN & REKOD KEHADIRAN LEWAT GURU</p>
+    <p style="margin: 2px 0;">SURAT PERINGATAN & REKOD KEHADIRAN LEWAT</p>
   </div>
   <br>
   <p><strong>Tarikh:</strong> <span id="sTarikhSurat"></span></p>
@@ -210,12 +221,12 @@
 
   <hr style="border-top: 1px dashed #000; margin: 30px 0;">
 
-  <p style="text-align: center;"><strong>PENJELASAN OLEH GURU</strong></p>
+  <p style="text-align: center;"><strong>PENJELASAN OLEH STAF</strong></p>
   <p>Sebab Kelewatan: ..................................................................................................................................................</p>
   <p>...................................................................................................................................................................................</p>
   <br>
   <div style="display: flex; justify-content: space-between;">
-    <div>Tandatangan Guru: ........................................</div>
+    <div>Tandatangan: ........................................</div>
     <div>Tarikh: ........................................</div>
   </div>
 </div>
@@ -232,18 +243,37 @@
   const video = document.getElementById('video');
   const statusBox = document.getElementById('statusBox');
 
+  let modImbasan = 'MASUK'; // 'MASUK' | 'KELUAR'
+  let mapProfilStaf = {};
   let labeledDescriptors = [];
   let faceMatcher = null;
   let isProcessing = false;
   let cachedBulananData = [];
   let lokasiSemasa = null;
   let scanTimer = null;
+  let pinAdminDisahkan = '';
 
   window.onload = () => {
     document.getElementById('inputTarikhHarian').value = new Date().toISOString().split('T')[0];
     document.getElementById('inputBulanBulanan').value = new Date().toISOString().substring(0, 7);
+    setMod('MASUK');
     mulaPantauGPS();
   };
+
+  function setMod(mod) {
+    modImbasan = mod;
+    const bMasuk = document.getElementById('btnModMasuk');
+    const bKeluar = document.getElementById('btnModKeluar');
+    if (mod === 'MASUK') {
+      bMasuk.classList.remove('inactive');
+      bKeluar.classList.add('inactive');
+      statusBox.innerHTML = 'Mod aktif: <b>DAFTAR MASUK</b> (imbasan pertama sahaja dikira).';
+    } else {
+      bKeluar.classList.remove('inactive');
+      bMasuk.classList.add('inactive');
+      statusBox.innerHTML = 'Mod aktif: <b>DAFTAR KELUAR</b> (imbasan terakhir selepas 9:00 pagi dikira).';
+    }
+  }
 
   function jarakMeter(lat1, lon1, lat2, lon2) {
     const R = 6371000, r = d => d * Math.PI / 180;
@@ -312,7 +342,7 @@
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
       ]);
 
-      updateStatus("⏳ Memuatkan profil guru dari Google Sheet...", "warning");
+      updateStatus("⏳ Memuatkan profil staf dari Google Sheet...", "warning");
       await fetchTeacherData();
     } catch (err) {
       btn.disabled = false;
@@ -348,25 +378,27 @@
       }
 
       const senarai = data.senaraiGuru || [];
+      mapProfilStaf = {};
       const descriptors = [];
 
-      for (const guru of senarai) {
-        if (Array.isArray(guru.descriptor) && guru.descriptor.length >= 64) {
+      for (const staf of senarai) {
+        mapProfilStaf[staf.id] = staf;
+        if (Array.isArray(staf.descriptor) && staf.descriptor.length >= 64) {
           descriptors.push(
             new faceapi.LabeledFaceDescriptors(
-              guru.id + "___" + guru.nama,
-              [new Float32Array(guru.descriptor)]
+              staf.id + "___" + staf.nama,
+              [new Float32Array(staf.descriptor)]
             )
           );
-        } else if (guru.urlGambar) {
+        } else if (staf.urlGambar) {
           try {
-            const img = await faceapi.fetchImage(guru.urlGambar);
+            const img = await faceapi.fetchImage(staf.urlGambar);
             const det = await faceapi
               .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
               .withFaceLandmarks()
               .withFaceDescriptor();
             if (det) {
-              descriptors.push(new faceapi.LabeledFaceDescriptors(guru.id + "___" + guru.nama, [det.descriptor]));
+              descriptors.push(new faceapi.LabeledFaceDescriptors(staf.id + "___" + staf.nama, [det.descriptor]));
             }
           } catch (_) {}
         }
@@ -379,9 +411,9 @@
       }
 
       faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.5);
-      updateStatus(`Sistem Sedia (${labeledDescriptors.length} profil)! Sila lihat pada kamera.`, "normal");
+      updateStatus(`Sistem Sedia (${labeledDescriptors.length} profil) • Mod ${modImbasan}.`, "normal");
       startDetection();
-    } catch (err) {
+    } catch (_) {
       updateStatus("❌ Gagal sambungan ke Google Sheet.", "warning");
     }
   }
@@ -420,15 +452,19 @@
       }
 
       isProcessing = true;
-      const [guruId, guruNama] = match.label.split('___');
-      updateStatus(`Muka Dikesan: ${guruNama}. Merakam...`, "warning");
+      const [stafId, stafNama] = match.label.split('___');
+      const profil = mapProfilStaf[stafId] || {};
+      updateStatus(`Muka Dikesan: ${stafNama} (${modImbasan}). Merakam...`, "warning");
 
       try {
         const resp = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
-            id: guruId,
-            nama: guruNama,
+            id: stafId,
+            nama: stafNama,
+            mod: modImbasan,
+            jenisStaf: profil.jenisStaf || 'GURU',
+            masaKerja: profil.masaKerja || '07:45',
             lat: lokasiSemasa.lat,
             lng: lokasiSemasa.lng
           })
@@ -448,7 +484,7 @@
 
       setTimeout(() => {
         isProcessing = false;
-        updateStatus(`Sistem Sedia (${labeledDescriptors.length} profil)! Sila lihat pada kamera.`, "normal");
+        updateStatus(`Sistem Sedia (${labeledDescriptors.length} profil) • Mod ${modImbasan}.`, "normal");
       }, 5000);
     }, 900);
   }
@@ -462,9 +498,26 @@
     else if (type === "warning") statusBox.classList.add("status-warning");
   }
 
+  function pastikanPinAdmin() {
+    if (pinAdminDisahkan) return true;
+    const pin = prompt("Masukkan PIN Admin untuk akses Analisis Bulanan & Surat Tunjuk Sebab:");
+    if (!pin) return false;
+    pinAdminDisahkan = pin.trim();
+    return true;
+  }
+
+  function kunciSemulaAdmin() {
+    pinAdminDisahkan = '';
+    cachedBulananData = [];
+    document.getElementById('tblBulanan').innerHTML = '<tr><td colspan="3">Terkunci. Masukkan PIN Admin untuk melihat.</td></tr>';
+    document.getElementById('tblSuratGuru').innerHTML = '<tr><td colspan="3">Terkunci. Masukkan PIN Admin untuk melihat.</td></tr>';
+    tukarTab('harian');
+  }
+
   function bukaModalAnalisis() {
+    if (!pastikanPinAdmin()) return;
     document.getElementById('analisisModal').style.display = 'block';
-    loadAnalisisHarian();
+    tukarTab('harian');
   }
 
   function tutupModalAnalisis() {
@@ -472,6 +525,8 @@
   }
 
   function tukarTab(tabName) {
+    if ((tabName === 'bulanan' || tabName === 'surat') && !pastikanPinAdmin()) return;
+
     document.getElementById('tabHarian').style.display = tabName === 'harian' ? 'block' : 'none';
     document.getElementById('tabBulanan').style.display = tabName === 'bulanan' ? 'block' : 'none';
     document.getElementById('tabSurat').style.display = tabName === 'surat' ? 'block' : 'none';
@@ -482,19 +537,25 @@
     if (tabName === 'bulanan') btns[1].classList.add('active');
     if (tabName === 'surat') btns[2].classList.add('active');
 
-    if (tabName === 'bulanan') loadAnalisisBulanan();
+    if (tabName === 'harian') loadAnalisisHarian();
+    if (tabName === 'bulanan' || tabName === 'surat') loadAnalisisBulanan();
   }
 
   async function loadAnalisisHarian() {
     const t = document.getElementById('inputTarikhHarian').value;
     if (!t) return;
     try {
-      const res = await fetch(API_URL + "?action=getAnalisisHarian&tarikh=" + encodeURIComponent(t));
+      const res = await fetch(`${API_URL}?action=getAnalisisHarian&tarikh=${encodeURIComponent(t)}&pin=${encodeURIComponent(pinAdminDisahkan)}`);
       const data = await res.json();
+      if (data.status === 'UNAUTHORIZED') {
+        pinAdminDisahkan = '';
+        alert('PIN Admin tidak sah.');
+        return;
+      }
 
       document.getElementById('tblLewat').innerHTML = (data.lewat && data.lewat.length)
         ? data.lewat.map(g => `<tr><td>${g.nama}</td><td>${g.masuk}</td><td><strong style="color:red;">${g.minitLewat} Minit</strong></td><td>${g.pulang}</td></tr>`).join('')
-        : '<tr><td colspan="4">Tiada guru lewat pada tarikh ini.</td></tr>';
+        : '<tr><td colspan="4">Tiada staf lewat pada tarikh ini.</td></tr>';
 
       document.getElementById('tblTepat').innerHTML = (data.tepat && data.tepat.length)
         ? data.tepat.map(g => `<tr><td>${g.nama}</td><td>${g.masuk}</td><td>${g.pulang}</td></tr>`).join('')
@@ -506,8 +567,15 @@
     const b = document.getElementById('inputBulanBulanan').value;
     if (!b) return;
     try {
-      const res = await fetch(API_URL + "?action=getAnalisisBulanan&bulan=" + encodeURIComponent(b));
+      const res = await fetch(`${API_URL}?action=getAnalisisBulanan&bulan=${encodeURIComponent(b)}&pin=${encodeURIComponent(pinAdminDisahkan)}`);
       const data = await res.json();
+      if (data.status === 'UNAUTHORIZED') {
+        pinAdminDisahkan = '';
+        alert('PIN Admin tidak sah.');
+        tutupModalAnalisis();
+        return;
+      }
+
       cachedBulananData = data.rekapGuru || [];
 
       document.getElementById('tblBulanan').innerHTML = cachedBulananData.length
@@ -516,12 +584,13 @@
 
       const senaraiLewat = cachedBulananData.filter(g => g.totalLewat > 0);
       document.getElementById('tblSuratGuru').innerHTML = senaraiLewat.length
-        ? senaraiLewat.map(g => `<tr><td>${g.nama}</td><td><strong style="color:red;">${g.totalLewat} Kali Lewat</strong></td><td><button class="btn-print" onclick="cetakSurat('${g.id}')">✉️ Jana Surat Tunjuk Sebab</button></td></tr>`).join('')
-        : '<tr><td colspan="3">Tiada guru yang lewat untuk bulan ini.</td></tr>';
+        ? senaraiLewat.map(g => `<tr><td>${g.nama}</td><td><strong style="color:red;">${g.totalLewat} Kali Lewat</strong></td><td><button class="btn-print" onclick="cetakSurat('${encodeURIComponent(g.id)}')">✉️ Jana Surat Tunjuk Sebab</button></td></tr>`).join('')
+        : '<tr><td colspan="3">Tiada staf yang lewat untuk bulan ini.</td></tr>';
     } catch (_) {}
   }
 
-  function cetakSurat(guruId) {
+  function cetakSurat(encodedId) {
+    const guruId = decodeURIComponent(encodedId);
     const guru = cachedBulananData.find(g => g.id === guruId);
     if (!guru) return;
     document.getElementById('sTarikhSurat').innerText = new Date().toLocaleDateString('ms-MY');
