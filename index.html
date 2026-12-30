@@ -36,6 +36,7 @@
 
     .card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
     .card h3 { margin-top: 0; font-size: 16px; color: #333; border-bottom: 2px solid #f0f2f5; padding-bottom: 8px; }
+    .card-pending { border: 2px solid #dc3545; }
     .stat-row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 15px; }
     .stat-val { font-weight: bold; color: #0d6efd; }
 
@@ -118,6 +119,11 @@
       </div>
       <button class="btn-analisis" onclick="bukaModalAnalisis()">🔒 Laporan & Analisis (Admin)</button>
     </div>
+
+    <div id="boxBelumKeluar" class="card card-pending">
+      <h3 style="color: #dc3545;">🟥 Belum Scan Keluar (Hari Ini)</h3>
+      <div id="listBelumKeluar" class="badge-list"><span class="badge">Tiada rekod</span></div>
+    </div>
   </div>
 </div>
 
@@ -126,7 +132,6 @@
   <div id="listTidakPulang" class="badge-list"></div>
 </div>
 
-<!-- MODAL POPUP ANALISIS (TERKUNCI PIN ADMIN) -->
 <div id="analisisModal" class="modal">
   <div class="modal-content">
     <span class="close-btn" onclick="tutupModalAnalisis()">&times;</span>
@@ -141,20 +146,20 @@
       <label>Pilih Tarikh: </label>
       <input type="date" id="inputTarikhHarian" onchange="loadAnalisisHarian()">
 
-      <h4 style="color: #842029; margin-bottom: 5px;">🔴 Staf Hadir Lewat (Mengikut Jadual Masuk)</h4>
+      <h4 style="color: #842029; margin-bottom: 5px;">🔴 Staf Hadir Lewat / Kurang Jam Kerja</h4>
       <table>
         <thead>
-          <tr><th>Nama</th><th>Masa Masuk</th><th>Lewat (Minit)</th><th>Masa Keluar</th></tr>
+          <tr><th>Nama</th><th>Jenis</th><th>Masa Masuk</th><th>Lewat / Kurang</th><th>Masa Keluar</th><th>Jam Kerja</th></tr>
         </thead>
-        <tbody id="tblLewat"><tr><td colspan="4">Pilih tarikh untuk paparan...</td></tr></tbody>
+        <tbody id="tblLewat"><tr><td colspan="6">Pilih tarikh untuk paparan...</td></tr></tbody>
       </table>
 
       <h4 style="color: #0f5132; margin-bottom: 5px; margin-top: 20px;">🟢 Staf Hadir Tepat Waktu</h4>
       <table>
         <thead>
-          <tr><th>Nama</th><th>Masa Masuk</th><th>Masa Keluar</th></tr>
+          <tr><th>Nama</th><th>Jenis</th><th>Masa Masuk</th><th>Masa Keluar</th><th>Jam Kerja</th></tr>
         </thead>
-        <tbody id="tblTepat"><tr><td colspan="3">Pilih tarikh untuk paparan...</td></tr></tbody>
+        <tbody id="tblTepat"><tr><td colspan="5">Pilih tarikh untuk paparan...</td></tr></tbody>
       </table>
       <br>
       <button class="btn-print" onclick="window.print()">🖨️ Cetak Analisis Harian</button>
@@ -167,9 +172,9 @@
       <h4 style="margin-bottom: 5px;">📊 Ringkasan Kehadiran & Kelewatan Bulanan</h4>
       <table>
         <thead>
-          <tr><th>Nama</th><th>Jumlah Hadir</th><th>Kekerapan Lewat</th></tr>
+          <tr><th>Nama</th><th>Jenis</th><th>Jumlah Hadir</th><th>Jumlah Jam Kerja (AKP)</th><th>Kekerapan Lewat</th></tr>
         </thead>
-        <tbody id="tblBulanan"><tr><td colspan="3">Pilih bulan untuk paparan...</td></tr></tbody>
+        <tbody id="tblBulanan"><tr><td colspan="5">Pilih bulan untuk paparan...</td></tr></tbody>
       </table>
       <br>
       <button class="btn-print" onclick="window.print()">🖨️ Cetak Analisis Bulanan</button>
@@ -187,7 +192,6 @@
   </div>
 </div>
 
-<!-- KAWASAN CETAK SURAT RASMI -->
 <div id="suratCetakArea" style="display: none; padding: 30px;">
   <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px;">
     <h3 style="margin: 0;">SEKOLAH KEBANGSAAN SETAKIR</h3>
@@ -232,7 +236,6 @@
 </div>
 
 <script>
-  // GANTIKAN DENGAN URL /exec TERKINI APPS SCRIPT CIKGU:
   const API_URL = "https://script.google.com/macros/s/AKfycbwao0yfSrJFywf7ijo7eq_-2LC9_8E7QfklaYAPa7wwIsN8YGb1aQFEqpoDQWZjWgpI/exec";
   const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
 
@@ -243,7 +246,7 @@
   const video = document.getElementById('video');
   const statusBox = document.getElementById('statusBox');
 
-  let modImbasan = 'MASUK'; // 'MASUK' | 'KELUAR'
+  let modImbasan = 'MASUK';
   let mapProfilStaf = {};
   let labeledDescriptors = [];
   let faceMatcher = null;
@@ -258,6 +261,7 @@
     document.getElementById('inputBulanBulanan').value = new Date().toISOString().substring(0, 7);
     setMod('MASUK');
     mulaPantauGPS();
+    fetchTeacherData(false);
   };
 
   function setMod(mod) {
@@ -343,14 +347,14 @@
       ]);
 
       updateStatus("⏳ Memuatkan profil staf dari Google Sheet...", "warning");
-      await fetchTeacherData();
+      await fetchTeacherData(true);
     } catch (err) {
       btn.disabled = false;
       updateStatus(`❌ Gagal kamera/AI: ${err.name || 'Error'} - ${err.message || err}`, "warning");
     }
   }
 
-  async function fetchTeacherData() {
+  async function fetchTeacherData(binaMatcher = true) {
     try {
       const res = await fetch(API_URL + "?action=getDataLengkap");
       const data = await res.json();
@@ -359,6 +363,13 @@
         document.getElementById('statTotal').innerText = data.statistik.jumlahGuru || 0;
         document.getElementById('statHadir').innerText = data.statistik.hadir || 0;
         document.getElementById('statPulang').innerText = data.statistik.pulang || 0;
+      }
+
+      const listKeluar = document.getElementById('listBelumKeluar');
+      if (data.belumKeluarHariIni && data.belumKeluarHariIni.length > 0) {
+        listKeluar.innerHTML = data.belumKeluarHariIni.map(n => `<span class="badge badge-danger">${n}</span>`).join('');
+      } else {
+        listKeluar.innerHTML = '<span class="badge">Semua sudah scan keluar</span>';
       }
 
       const now = new Date();
@@ -379,10 +390,12 @@
 
       const senarai = data.senaraiGuru || [];
       mapProfilStaf = {};
-      const descriptors = [];
+      senarai.forEach(s => { mapProfilStaf[s.id] = s; });
 
+      if (!binaMatcher) return;
+
+      const descriptors = [];
       for (const staf of senarai) {
-        mapProfilStaf[staf.id] = staf;
         if (Array.isArray(staf.descriptor) && staf.descriptor.length >= 64) {
           descriptors.push(
             new faceapi.LabeledFaceDescriptors(
@@ -414,7 +427,7 @@
       updateStatus(`Sistem Sedia (${labeledDescriptors.length} profil) • Mod ${modImbasan}.`, "normal");
       startDetection();
     } catch (_) {
-      updateStatus("❌ Gagal sambungan ke Google Sheet.", "warning");
+      if (binaMatcher) updateStatus("❌ Gagal sambungan ke Google Sheet.", "warning");
     }
   }
 
@@ -477,7 +490,7 @@
         else if (res.type === "PULANG") updateStatus("🏢 " + res.msg, "pulang");
         else updateStatus(res.msg || "Selesai.", "warning");
 
-        fetchTeacherData();
+        fetchTeacherData(false);
       } catch (_) {
         updateStatus("❌ Gagal menyimpan rekod.", "warning");
       }
@@ -500,7 +513,7 @@
 
   function pastikanPinAdmin() {
     if (pinAdminDisahkan) return true;
-    const pin = prompt("Masukkan PIN Admin untuk akses Analisis Bulanan & Surat Tunjuk Sebab:");
+    const pin = prompt("Masukkan PIN Admin untuk akses Laporan & Analisis:");
     if (!pin) return false;
     pinAdminDisahkan = pin.trim();
     return true;
@@ -509,7 +522,7 @@
   function kunciSemulaAdmin() {
     pinAdminDisahkan = '';
     cachedBulananData = [];
-    document.getElementById('tblBulanan').innerHTML = '<tr><td colspan="3">Terkunci. Masukkan PIN Admin untuk melihat.</td></tr>';
+    document.getElementById('tblBulanan').innerHTML = '<tr><td colspan="5">Terkunci. Masukkan PIN Admin untuk melihat.</td></tr>';
     document.getElementById('tblSuratGuru').innerHTML = '<tr><td colspan="3">Terkunci. Masukkan PIN Admin untuk melihat.</td></tr>';
     tukarTab('harian');
   }
@@ -554,12 +567,12 @@
       }
 
       document.getElementById('tblLewat').innerHTML = (data.lewat && data.lewat.length)
-        ? data.lewat.map(g => `<tr><td>${g.nama}</td><td>${g.masuk}</td><td><strong style="color:red;">${g.minitLewat} Minit</strong></td><td>${g.pulang}</td></tr>`).join('')
-        : '<tr><td colspan="4">Tiada staf lewat pada tarikh ini.</td></tr>';
+        ? data.lewat.map(g => `<tr><td>${g.nama}</td><td>${g.jenisStaf || '-'}</td><td>${g.masuk}</td><td><strong style="color:red;">${g.minitLewat} Minit</strong></td><td>${g.pulang}</td><td>${g.jamKerja || '-'}</td></tr>`).join('')
+        : '<tr><td colspan="6">Tiada staf lewat/kurang jam pada tarikh ini.</td></tr>';
 
       document.getElementById('tblTepat').innerHTML = (data.tepat && data.tepat.length)
-        ? data.tepat.map(g => `<tr><td>${g.nama}</td><td>${g.masuk}</td><td>${g.pulang}</td></tr>`).join('')
-        : '<tr><td colspan="3">Tiada rekod hadir tepat.</td></tr>';
+        ? data.tepat.map(g => `<tr><td>${g.nama}</td><td>${g.jenisStaf || '-'}</td><td>${g.masuk}</td><td>${g.pulang}</td><td>${g.jamKerja || '-'}</td></tr>`).join('')
+        : '<tr><td colspan="5">Tiada rekod hadir tepat.</td></tr>';
     } catch (_) {}
   }
 
@@ -579,8 +592,8 @@
       cachedBulananData = data.rekapGuru || [];
 
       document.getElementById('tblBulanan').innerHTML = cachedBulananData.length
-        ? cachedBulananData.map(g => `<tr><td>${g.nama}</td><td>${g.totalMasuk} Hari</td><td><strong style="${g.totalLewat > 0 ? 'color:red;' : ''}">${g.totalLewat} Kali</strong></td></tr>`).join('')
-        : '<tr><td colspan="3">Tiada rekod bulan ini.</td></tr>';
+        ? cachedBulananData.map(g => `<tr><td>${g.nama}</td><td>${g.jenisStaf || '-'}</td><td>${g.totalMasuk} Hari</td><td>${g.jumlahJamKerja || '-'}</td><td><strong style="${g.totalLewat > 0 ? 'color:red;' : ''}">${g.totalLewat} Kali</strong></td></tr>`).join('')
+        : '<tr><td colspan="5">Tiada rekod bulan ini.</td></tr>';
 
       const senaraiLewat = cachedBulananData.filter(g => g.totalLewat > 0);
       document.getElementById('tblSuratGuru').innerHTML = senaraiLewat.length
